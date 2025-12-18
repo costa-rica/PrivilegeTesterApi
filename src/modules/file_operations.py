@@ -252,3 +252,82 @@ def download_project_resource(filename: str, target_path: str) -> Dict[str, Any]
             "path_attempted": str(file_path) if 'file_path' in locals() else str(Path(target_path) / filename),
             "details": str(e)
         }
+
+
+def read_syslog(file_path: str) -> Dict[str, Any]:
+    """
+    Attempt to read the syslog file.
+
+    Args:
+        file_path: The full path to the syslog file from configuration
+
+    Returns:
+        Dict containing success status, file content if successful, or error information
+    """
+    try:
+        # Create Path object for the file
+        log_file = Path(file_path)
+
+        # Check if file exists
+        if not log_file.exists():
+            return {
+                "success": False,
+                "message": f"File does not exist: {file_path}",
+                "error": "FileNotFound",
+                "path_attempted": str(log_file)
+            }
+
+        # Check if it's a file (not a directory)
+        if not log_file.is_file():
+            return {
+                "success": False,
+                "message": f"{file_path} is not a file",
+                "error": "NotAFile",
+                "path_attempted": str(log_file)
+            }
+
+        # Try to read the file
+        with open(log_file, 'r', encoding='utf-8', errors='replace') as f:
+            content = f.read()
+
+        # Get file stats
+        file_stat = os.stat(log_file)
+
+        return {
+            "success": True,
+            "message": f"Successfully read file: {log_file.name}",
+            "file_path": str(log_file),
+            "filename": log_file.name,
+            "content": content,
+            "size_bytes": file_stat.st_size,
+            "permissions": oct(file_stat.st_mode)[-3:],
+            "lines": len(content.splitlines()),
+            "timestamp": datetime.now().isoformat()
+        }
+
+    except PermissionError as e:
+        return {
+            "success": False,
+            "message": f"Permission denied when accessing {file_path}",
+            "error": "PermissionDenied",
+            "path_attempted": str(log_file) if 'log_file' in locals() else file_path,
+            "details": str(e)
+        }
+
+    except OSError as e:
+        return {
+            "success": False,
+            "message": f"OS error occurred: {str(e)}",
+            "error": "OSError",
+            "path_attempted": str(log_file) if 'log_file' in locals() else file_path,
+            "details": str(e)
+        }
+
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Unexpected error: {str(e)}",
+            "error": type(e).__name__,
+            "path_attempted": str(log_file) if 'log_file' in locals() else file_path,
+            "details": str(e)
+        }

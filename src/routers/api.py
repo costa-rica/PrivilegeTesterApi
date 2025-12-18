@@ -10,7 +10,8 @@ from src.config import settings
 from src.modules.file_operations import (
     write_to_project_resources,
     list_project_resources,
-    download_project_resource
+    download_project_resource,
+    read_syslog
 )
 
 
@@ -69,6 +70,22 @@ class ErrorResponse(BaseModel):
     """Response model for error cases."""
     success: bool
     message: str
+    error: Optional[str] = None
+    path_attempted: Optional[str] = None
+    details: Optional[str] = None
+
+
+class ReadFileResponse(BaseModel):
+    """Response model for read file operations."""
+    success: bool
+    message: str
+    file_path: Optional[str] = None
+    filename: Optional[str] = None
+    content: Optional[str] = None
+    size_bytes: Optional[int] = None
+    permissions: Optional[str] = None
+    lines: Optional[int] = None
+    timestamp: Optional[str] = None
     error: Optional[str] = None
     path_attempted: Optional[str] = None
     details: Optional[str] = None
@@ -168,3 +185,61 @@ async def download_file_from_project_resources(filename: str):
             status_code=404 if result.get("error") in ["FileNotFound", "DirectoryNotFound"] else 403,
             content=error_response.model_dump()
         )
+
+
+@router.get("/list-home", response_model=ListFilesResponse, tags=["Home Directory Operations"])
+async def list_files_in_home() -> ListFilesResponse:
+    """
+    Attempt to list the contents of the home directory.
+
+    This endpoint tests the user's read permissions to the configured
+    home directory (PATH_HOME from .env).
+
+    Returns:
+        ListFilesResponse: Result of the list operation including success status,
+                          file/directory listing if successful, or error information if failed.
+    """
+    result = list_project_resources(target_path=settings.path_home)
+
+    return ListFilesResponse(**result)
+
+
+@router.post("/write-to-home", response_model=WriteFileResponse, tags=["Home Directory Operations"])
+async def write_file_to_home(request: WriteFileRequest) -> WriteFileResponse:
+    """
+    Attempt to write a .txt file to the home directory.
+
+    This endpoint tests the user's write permissions to the configured
+    home directory (PATH_HOME from .env).
+
+    Args:
+        request: WriteFileRequest containing filename and content
+
+    Returns:
+        WriteFileResponse: Result of the write operation including success status,
+                          file details if successful, or error information if failed.
+    """
+    result = write_to_project_resources(
+        content=request.content,
+        filename=request.filename,
+        target_path=settings.path_home
+    )
+
+    return WriteFileResponse(**result)
+
+
+@router.get("/syslog", response_model=ReadFileResponse, tags=["System Operations"])
+async def read_syslog_file() -> ReadFileResponse:
+    """
+    Attempt to read the syslog file.
+
+    This endpoint tests the user's read permissions to the configured
+    syslog file (PATH_AND_FILENAME_SYSLOG from .env).
+
+    Returns:
+        ReadFileResponse: Result of the read operation including success status,
+                         file content if successful, or error information if failed.
+    """
+    result = read_syslog(file_path=settings.path_and_filename_syslog)
+
+    return ReadFileResponse(**result)
