@@ -3,10 +3,10 @@ API endpoints for privilege testing.
 """
 from fastapi import APIRouter
 from pydantic import BaseModel
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, List
 
 from src.config import settings
-from src.modules.file_operations import write_to_project_resources
+from src.modules.file_operations import write_to_project_resources, list_project_resources
 
 
 router = APIRouter()
@@ -32,6 +32,28 @@ class WriteFileResponse(BaseModel):
     path: Optional[str] = None
     size_bytes: Optional[int] = None
     permissions: Optional[str] = None
+    timestamp: Optional[str] = None
+    error: Optional[str] = None
+    path_attempted: Optional[str] = None
+    details: Optional[str] = None
+
+
+class FileInfo(BaseModel):
+    """Model for file/directory information."""
+    name: str
+    type: str
+    size_bytes: Optional[int] = None
+    permissions: str
+    modified: str
+
+
+class ListFilesResponse(BaseModel):
+    """Response model for list files operations."""
+    success: bool
+    message: str
+    path: Optional[str] = None
+    count: Optional[int] = None
+    files: List[FileInfo] = []
     timestamp: Optional[str] = None
     error: Optional[str] = None
     path_attempted: Optional[str] = None
@@ -74,3 +96,20 @@ async def write_file_to_project_resources(request: WriteFileRequest) -> WriteFil
     )
 
     return WriteFileResponse(**result)
+
+
+@router.get("/list-project-resources", response_model=ListFilesResponse, tags=["File Operations"])
+async def list_files_in_project_resources() -> ListFilesResponse:
+    """
+    Attempt to list the contents of the project resources directory.
+
+    This endpoint tests the user's read permissions to the configured
+    project resources directory (PATH_PROJECT_RESOURCES from .env).
+
+    Returns:
+        ListFilesResponse: Result of the list operation including success status,
+                          file/directory listing if successful, or error information if failed.
+    """
+    result = list_project_resources(target_path=settings.path_project_resources)
+
+    return ListFilesResponse(**result)

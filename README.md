@@ -4,6 +4,14 @@ This is a simple Python FastAPI API that tests for user privileges on a Ubuntu s
 
 It will consists of endpoint that will be used to test for privilege escalation.
 
+## Running the Application
+
+Install dependencies: `pip install -r requirements.txt`
+
+Start server: `python -m uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload`
+
+Access API docs at: `http://localhost:8000/docs`
+
 ## Endpoints
 
 ### GET /health

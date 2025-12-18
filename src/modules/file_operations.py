@@ -5,7 +5,7 @@ Handles file write and read operations to test user permissions.
 import os
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, Any
+from typing import Dict, Any, List
 
 
 def write_to_project_resources(content: str, filename: str, target_path: str) -> Dict[str, Any]:
@@ -81,5 +81,84 @@ def write_to_project_resources(content: str, filename: str, target_path: str) ->
             "message": f"Unexpected error: {str(e)}",
             "error": type(e).__name__,
             "path_attempted": str(target_dir / filename) if 'target_dir' in locals() else target_path,
+            "details": str(e)
+        }
+
+
+def list_project_resources(target_path: str) -> Dict[str, Any]:
+    """
+    Attempt to list the contents of the project resources directory.
+
+    Args:
+        target_path: The target directory path from configuration
+
+    Returns:
+        Dict containing success status, message, and list of files/directories
+    """
+    try:
+        # Create Path object for the target directory
+        target_dir = Path(target_path)
+
+        # Check if directory exists
+        if not target_dir.exists():
+            return {
+                "success": False,
+                "message": f"Target directory does not exist: {target_path}",
+                "error": "DirectoryNotFound",
+                "path_attempted": str(target_dir),
+                "files": []
+            }
+
+        # List directory contents
+        contents = []
+        for item in target_dir.iterdir():
+            item_stat = os.stat(item)
+            contents.append({
+                "name": item.name,
+                "type": "directory" if item.is_dir() else "file",
+                "size_bytes": item_stat.st_size if item.is_file() else None,
+                "permissions": oct(item_stat.st_mode)[-3:],
+                "modified": datetime.fromtimestamp(item_stat.st_mtime).isoformat()
+            })
+
+        # Sort by name
+        contents.sort(key=lambda x: x["name"])
+
+        return {
+            "success": True,
+            "message": f"Successfully listed contents of {target_path}",
+            "path": str(target_dir),
+            "count": len(contents),
+            "files": contents,
+            "timestamp": datetime.now().isoformat()
+        }
+
+    except PermissionError as e:
+        return {
+            "success": False,
+            "message": f"Permission denied when accessing {target_path}",
+            "error": "PermissionDenied",
+            "path_attempted": str(target_dir) if 'target_dir' in locals() else target_path,
+            "files": [],
+            "details": str(e)
+        }
+
+    except OSError as e:
+        return {
+            "success": False,
+            "message": f"OS error occurred: {str(e)}",
+            "error": "OSError",
+            "path_attempted": str(target_dir) if 'target_dir' in locals() else target_path,
+            "files": [],
+            "details": str(e)
+        }
+
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Unexpected error: {str(e)}",
+            "error": type(e).__name__,
+            "path_attempted": str(target_dir) if 'target_dir' in locals() else target_path,
+            "files": [],
             "details": str(e)
         }
