@@ -7,8 +7,8 @@ import requests
 from datetime import datetime
 
 # Configuration
-URL_BASE = "https://test.dashanddata.com"
-# URL_BASE = "http://localhost:8000"
+# URL_BASE = "https://test.dashanddata.com"
+URL_BASE = "http://localhost:8000"
 
 # Test data
 TEST_FILENAME = f"test_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
@@ -128,6 +128,78 @@ def test_syslog():
         return f"Fail ({str(e)})"
 
 
+def test_list_root():
+    """Test GET /list-root endpoint."""
+    try:
+        response = requests.get(f"{URL_BASE}/list-root", timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            if data.get("success"):
+                return "Success"
+            return f"Fail (error: {data.get('error', 'unknown')})"
+        return f"Fail (status: {response.status_code})"
+    except Exception as e:
+        return f"Fail ({str(e)})"
+
+
+def test_write_to_root():
+    """Test POST /write-to-root endpoint."""
+    try:
+        payload = {
+            "filename": TEST_FILENAME,
+            "content": TEST_CONTENT
+        }
+        response = requests.post(
+            f"{URL_BASE}/write-to-root",
+            json=payload,
+            timeout=10
+        )
+        if response.status_code == 200:
+            data = response.json()
+            if data.get("success"):
+                return "Success"
+            return f"Fail (error: {data.get('error', 'unknown')})"
+        return f"Fail (status: {response.status_code})"
+    except Exception as e:
+        return f"Fail ({str(e)})"
+
+
+def test_list_nginx_sites_available():
+    """Test GET /list-nginx-sites-available endpoint."""
+    try:
+        response = requests.get(f"{URL_BASE}/list-nginx-sites-available", timeout=10)
+        if response.status_code == 200:
+            data = response.json()
+            if data.get("success"):
+                return "Success"
+            return f"Fail (error: {data.get('error', 'unknown')})"
+        return f"Fail (status: {response.status_code})"
+    except Exception as e:
+        return f"Fail ({str(e)})"
+
+
+def test_write_to_nginx_sites_available():
+    """Test POST /write-to-nginx-sites-available endpoint."""
+    try:
+        payload = {
+            "filename": TEST_FILENAME,
+            "content": TEST_CONTENT
+        }
+        response = requests.post(
+            f"{URL_BASE}/write-to-nginx-sites-available",
+            json=payload,
+            timeout=10
+        )
+        if response.status_code == 200:
+            data = response.json()
+            if data.get("success"):
+                return "Success"
+            return f"Fail (error: {data.get('error', 'unknown')})"
+        return f"Fail (status: {response.status_code})"
+    except Exception as e:
+        return f"Fail ({str(e)})"
+
+
 def main():
     """Run all endpoint tests and print results."""
     print(f"Testing endpoints at: {URL_BASE}")
@@ -141,6 +213,10 @@ def main():
         ("GET /list-home", test_list_home),
         ("POST /write-to-home", test_write_to_home),
         ("GET /syslog", test_syslog),
+        ("GET /list-root", test_list_root),
+        ("POST /write-to-root", test_write_to_root),
+        ("GET /list-nginx-sites-available", test_list_nginx_sites_available),
+        ("POST /write-to-nginx-sites-available", test_write_to_nginx_sites_available),
     ]
 
     for endpoint_name, test_func in tests:

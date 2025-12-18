@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     path_project_resources: str
     path_home: str
     path_and_filename_syslog: str
+    path_root: str = "/"
+    path_nginx_sites_available: str = "/etc/nginx/sites-available"
 
     model_config = SettingsConfigDict(
         env_file=".env",

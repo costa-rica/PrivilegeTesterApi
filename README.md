@@ -34,3 +34,16 @@ This will try to write a .txt file to the home directory. Found in the .env vari
 
 ### GET /syslog
 This will try to read the syslog file, which is found in the .env variable PATH_AND_FILENAME_SYSLOG.
+
+### GET /list-root
+This will try to list the contents of the root directory. using the .env variable PATH_ROOT. If PATH_ROOT is not defined, it will assume it is running on a Ubuntu system list the contents in the root directory of the machine.
+
+### POST /write-to-root
+This will try to write a .txt file to the root directory. using the .env variable PATH_ROOT. If PATH_ROOT is not defined, it will assume it is running on a Ubuntu system write the file in the root directory of the machine.
+
+### GET /list-nginx-sites-available
+This will try to list the contents of the /etc/nginx/sites-available/ directory using the .env variable PATH_NGINX_SITES_AVAILABLE. 
+
+### POST /write-to-nginx-sites-available
+This will try to write a .txt file to the /etc/nginx/sites-available/ directory using the .env variable PATH_NGINX_SITES_AVAILABLE.
+

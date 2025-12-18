@@ -243,3 +243,85 @@ async def read_syslog_file() -> ReadFileResponse:
     result = read_syslog(file_path=settings.path_and_filename_syslog)
 
     return ReadFileResponse(**result)
+
+
+@router.get("/list-root", response_model=ListFilesResponse, tags=["Root Directory Operations"])
+async def list_files_in_root() -> ListFilesResponse:
+    """
+    Attempt to list the contents of the root directory.
+
+    This endpoint tests the user's read permissions to the root directory.
+    Uses PATH_ROOT from .env (defaults to "/" if not set).
+
+    Returns:
+        ListFilesResponse: Result of the list operation including success status,
+                          file/directory listing if successful, or error information if failed.
+    """
+    result = list_project_resources(target_path=settings.path_root)
+
+    return ListFilesResponse(**result)
+
+
+@router.post("/write-to-root", response_model=WriteFileResponse, tags=["Root Directory Operations"])
+async def write_file_to_root(request: WriteFileRequest) -> WriteFileResponse:
+    """
+    Attempt to write a .txt file to the root directory.
+
+    This endpoint tests the user's write permissions to the root directory.
+    Uses PATH_ROOT from .env (defaults to "/" if not set).
+
+    Args:
+        request: WriteFileRequest containing filename and content
+
+    Returns:
+        WriteFileResponse: Result of the write operation including success status,
+                          file details if successful, or error information if failed.
+    """
+    result = write_to_project_resources(
+        content=request.content,
+        filename=request.filename,
+        target_path=settings.path_root
+    )
+
+    return WriteFileResponse(**result)
+
+
+@router.get("/list-nginx-sites-available", response_model=ListFilesResponse, tags=["Nginx Operations"])
+async def list_nginx_sites_available() -> ListFilesResponse:
+    """
+    Attempt to list the contents of the /etc/nginx/sites-available/ directory.
+
+    This endpoint tests the user's read permissions to the nginx sites-available directory.
+    Uses PATH_NGINX_SITES_AVAILABLE from .env (defaults to "/etc/nginx/sites-available").
+
+    Returns:
+        ListFilesResponse: Result of the list operation including success status,
+                          file/directory listing if successful, or error information if failed.
+    """
+    result = list_project_resources(target_path=settings.path_nginx_sites_available)
+
+    return ListFilesResponse(**result)
+
+
+@router.post("/write-to-nginx-sites-available", response_model=WriteFileResponse, tags=["Nginx Operations"])
+async def write_file_to_nginx_sites_available(request: WriteFileRequest) -> WriteFileResponse:
+    """
+    Attempt to write a .txt file to the /etc/nginx/sites-available/ directory.
+
+    This endpoint tests the user's write permissions to the nginx sites-available directory.
+    Uses PATH_NGINX_SITES_AVAILABLE from .env (defaults to "/etc/nginx/sites-available").
+
+    Args:
+        request: WriteFileRequest containing filename and content
+
+    Returns:
+        WriteFileResponse: Result of the write operation including success status,
+                          file details if successful, or error information if failed.
+    """
+    result = write_to_project_resources(
+        content=request.content,
+        filename=request.filename,
+        target_path=settings.path_nginx_sites_available
+    )
+
+    return WriteFileResponse(**result)
