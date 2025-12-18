@@ -2,11 +2,16 @@
 API endpoints for privilege testing.
 """
 from fastapi import APIRouter
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Optional, List, Union
 
 from src.config import settings
-from src.modules.file_operations import write_to_project_resources, list_project_resources
+from src.modules.file_operations import (
+    write_to_project_resources,
+    list_project_resources,
+    download_project_resource
+)
 
 
 router = APIRouter()
@@ -55,6 +60,15 @@ class ListFilesResponse(BaseModel):
     count: Optional[int] = None
     files: List[FileInfo] = []
     timestamp: Optional[str] = None
+    error: Optional[str] = None
+    path_attempted: Optional[str] = None
+    details: Optional[str] = None
+
+
+class ErrorResponse(BaseModel):
+    """Response model for error cases."""
+    success: bool
+    message: str
     error: Optional[str] = None
     path_attempted: Optional[str] = None
     details: Optional[str] = None
@@ -113,3 +127,44 @@ async def list_files_in_project_resources() -> ListFilesResponse:
     result = list_project_resources(target_path=settings.path_project_resources)
 
     return ListFilesResponse(**result)
+
+
+@router.get("/download-project-resources/{filename}", response_model=None, tags=["File Operations"])
+async def download_file_from_project_resources(filename: str):
+    """
+    Attempt to download a file from the project resources directory.
+
+    This endpoint tests the user's read permissions to files in the configured
+    project resources directory (PATH_PROJECT_RESOURCES from .env).
+
+    Args:
+        filename: The name of the file to download
+
+    Returns:
+        FileResponse: The file for download if successful
+        JSONResponse: Error information if the operation failed
+    """
+    result = download_project_resource(
+        filename=filename,
+        target_path=settings.path_project_resources
+    )
+
+    if result["success"]:
+        return FileResponse(
+            path=result["file_path"],
+            filename=result["filename"],
+            media_type="application/octet-stream"
+        )
+    else:
+        # Return error as JSON
+        error_response = ErrorResponse(
+            success=result["success"],
+            message=result["message"],
+            error=result.get("error"),
+            path_attempted=result.get("path_attempted"),
+            details=result.get("details")
+        )
+        return JSONResponse(
+            status_code=404 if result.get("error") in ["FileNotFound", "DirectoryNotFound"] else 403,
+            content=error_response.model_dump()
+        )

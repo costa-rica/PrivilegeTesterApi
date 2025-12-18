@@ -162,3 +162,93 @@ def list_project_resources(target_path: str) -> Dict[str, Any]:
             "files": [],
             "details": str(e)
         }
+
+
+def download_project_resource(filename: str, target_path: str) -> Dict[str, Any]:
+    """
+    Attempt to download a file from the project resources directory.
+
+    Args:
+        filename: The name of the file to download
+        target_path: The target directory path from configuration
+
+    Returns:
+        Dict containing success status, file_path if successful, or error information
+    """
+    try:
+        # Create Path object for the target directory
+        target_dir = Path(target_path)
+
+        # Check if directory exists
+        if not target_dir.exists():
+            return {
+                "success": False,
+                "message": f"Target directory does not exist: {target_path}",
+                "error": "DirectoryNotFound",
+                "path_attempted": str(target_dir)
+            }
+
+        # Full file path
+        file_path = target_dir / filename
+
+        # Check if file exists
+        if not file_path.exists():
+            return {
+                "success": False,
+                "message": f"File does not exist: {filename}",
+                "error": "FileNotFound",
+                "path_attempted": str(file_path)
+            }
+
+        # Check if it's a file (not a directory)
+        if not file_path.is_file():
+            return {
+                "success": False,
+                "message": f"{filename} is not a file",
+                "error": "NotAFile",
+                "path_attempted": str(file_path)
+            }
+
+        # Try to read the file to check permissions
+        with open(file_path, 'rb') as f:
+            # Just try to read 1 byte to verify access
+            f.read(1)
+
+        # Get file stats
+        file_stat = os.stat(file_path)
+
+        return {
+            "success": True,
+            "message": f"File is accessible for download: {filename}",
+            "file_path": str(file_path),
+            "filename": filename,
+            "size_bytes": file_stat.st_size,
+            "permissions": oct(file_stat.st_mode)[-3:]
+        }
+
+    except PermissionError as e:
+        return {
+            "success": False,
+            "message": f"Permission denied when accessing {filename}",
+            "error": "PermissionDenied",
+            "path_attempted": str(file_path) if 'file_path' in locals() else str(Path(target_path) / filename),
+            "details": str(e)
+        }
+
+    except OSError as e:
+        return {
+            "success": False,
+            "message": f"OS error occurred: {str(e)}",
+            "error": "OSError",
+            "path_attempted": str(file_path) if 'file_path' in locals() else str(Path(target_path) / filename),
+            "details": str(e)
+        }
+
+    except Exception as e:
+        return {
+            "success": False,
+            "message": f"Unexpected error: {str(e)}",
+            "error": type(e).__name__,
+            "path_attempted": str(file_path) if 'file_path' in locals() else str(Path(target_path) / filename),
+            "details": str(e)
+        }
